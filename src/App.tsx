@@ -58,7 +58,7 @@ interface KehadiranData {
 }
 
 const endpoint =
-  "https://script.google.com/macros/s/AKfycbzvcvuMkPQLTrVzUd3D8eG2p2ySUQcO7grkaVs8Z1pD6J4ATo7jrmmeVU2EIZc6fPOq/exec";
+  "https://script.google.com/macros/s/AKfycbw1XCg9sThNjFeefyzvSPLB35OUwsHv-5C41zg50XxIbhaDv7hT1Ejuytd19FsY96-c/exec";
 
 const throttle = (func: Function, delay: number) => {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -11894,6 +11894,8 @@ const RekapNilai = () => {
   const [previewSiswa, setPreviewSiswa] = useState<any>(null);
   const [isDownloadingAll, setIsDownloadingAll] = useState(false);
   const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
+  const [paperSize, setPaperSize] = useState<"a4" | "f4">("a4");
+  const [ukuranFont, setUkuranFont] = useState(10);
   const [localSchoolData, setLocalSchoolData] = useState<SchoolData | null>(
     null
   );
@@ -12365,13 +12367,18 @@ const RekapNilai = () => {
     }
 
     try {
+      const rekapPaperConfig =
+        paperSize === "f4"
+          ? { w: 330.2, h: 215.9, format: [330.2, 215.9] as [number, number] }
+          : { w: 297, h: 210, format: "a4" as const };
+
       const doc = new jsPDF({
         orientation: "landscape",
         unit: "mm",
-        format: "a4",
+        format: rekapPaperConfig.format,
       });
-      const pageW = 297;
-      const pageH = 210;
+      const pageW = rekapPaperConfig.w;
+      const pageH = rekapPaperConfig.h;
       const margin = 10;
 
       const allHeaders = [
@@ -12804,11 +12811,6 @@ const RekapNilai = () => {
           ...summaryRows.map((s) => ["", s.label, ...s.values]),
         ];
 
-        // Hitung font size otomatis berdasarkan lebar kolom terkecil dan kata terpanjang
-        const allWordsInHeaders = displayHdrsPDF.flatMap((h) =>
-          (h || "").trim().toUpperCase().split(/\s+/)
-        );
-
         // Pasangkan setiap kata dengan lebar kolomnya
         const wordColPairs: { word: string; colW: number }[] = [];
         displayHdrsPDF.forEach((h, idx) => {
@@ -13009,14 +13011,23 @@ const RekapNilai = () => {
     const nisn = rowData.Data4 || "-";
     const nis = rowData.Data3 || "-";
 
+    const sampulPaperConfig =
+      paperSize === "f4"
+        ? {
+            width: 215.9,
+            height: 330.2,
+            format: [215.9, 330.2] as [number, number],
+          }
+        : { width: 210, height: 297, format: "a4" as const };
+
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",
-      format: "a4",
+      format: sampulPaperConfig.format,
     });
 
-    const pageW = 210;
-    const pageH = 297;
+    const pageW = sampulPaperConfig.width;
+    const pageH = sampulPaperConfig.height;
     const margin = 20;
 
     // ─── BORDER LUAR (garis tebal) ───
@@ -13162,14 +13173,19 @@ const RekapNilai = () => {
     }
 
     try {
+      const piagamPaperConfig =
+        paperSize === "f4"
+          ? { w: 330.2, h: 215.9, format: [330.2, 215.9] as [number, number] }
+          : { w: 297, h: 210, format: "a4" as const };
+
       const doc = new jsPDF({
         orientation: "landscape",
         unit: "mm",
-        format: "a4",
+        format: piagamPaperConfig.format,
       });
 
-      const pageW = 297;
-      const pageH = 210;
+      const pageW = piagamPaperConfig.w;
+      const pageH = piagamPaperConfig.h;
       const margin = 8;
       const centerX = pageW / 2;
 
@@ -13470,7 +13486,22 @@ const RekapNilai = () => {
     });
 
     try {
-      const doc = new jsPDF();
+      // Ukuran kertas: A4 = 210x297mm, F4/Legal = 215.9x330.2mm
+      const paperConfig =
+        paperSize === "f4"
+          ? {
+              width: 215.9,
+              height: 330.2,
+              format: [215.9, 330.2] as [number, number],
+            }
+          : { width: 210, height: 297, format: "a4" as const };
+      const doc = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: paperConfig.format,
+      });
+      const PAGE_W = paperConfig.width;
+      const PAGE_H = paperConfig.height;
 
       const namaSiswa = rowData.Data1 || "-";
       let kelas = rowData.Data2 || "-";
@@ -13503,56 +13534,46 @@ const RekapNilai = () => {
       doc.setFont("helvetica", "bold");
       doc.text("LAPORAN HASIL BELAJAR (RAPOR)", 105, 20, { align: "center" });
 
-      doc.setFontSize(10);
+      doc.setFontSize(ukuranFont);
       doc.setFont("helvetica", "normal");
 
       const leftCol = 20;
-      const rightCol = 140;
+      const rightCol = 140 - (ukuranFont - 10) * 5;
+      const skala = ukuranFont / 10;
+      const lh = ukuranFont * 0.45;
       const leftColTTD = 25;
       const centerColTTD = 100;
-      const rightColTTD = 150;
+      const rightColTTD = 150 - Math.max(0, ukuranFont - 10) * 3;
       let y = 35;
 
-      const colonLeft = leftCol + 33; // posisi titik dua kolom kiri
-      const colonRight = rightCol + 30; // posisi titik dua kolom kanan
+      const colonLeft = leftCol + 33 * skala;
+      const colonRight = rightCol + 30 * skala;
 
-      doc.text("Nama Peserta Didik", leftCol, y);
-      doc.text(": " + namaSiswa.toUpperCase(), colonLeft, y);
-      doc.text("Kelas", rightCol, y);
-      doc.text(": " + kelas, colonRight, y);
+      const baris = (l1: string, v1: string, l2: string, v2: string) => {
+        const a = doc.splitTextToSize(": " + v1, rightCol - colonLeft - 3);
+        const b = doc.splitTextToSize(": " + v2, PAGE_W - colonRight - 5);
+        doc.text(l1, leftCol, y);
+        doc.text(a, colonLeft, y);
+        doc.text(l2, rightCol, y);
+        doc.text(b, colonRight, y);
+        y += Math.max(a.length, b.length) * lh + 2.5;
+      };
 
-      y += 7;
-      doc.text("NISN", leftCol, y);
-      doc.text(`: ${nisn}`, colonLeft, y);
-      doc.text("Fase", rightCol, y);
-      doc.text(`: ${getFase(kelas)}`, colonRight, y);
-
-      y += 7;
-      doc.text("Nama Sekolah", leftCol, y);
-      doc.text(
-        ": " + (latestSchoolData?.namaSekolah || "UPT SD NEGERI 2 BATANG"),
-        colonLeft,
-        y
+      baris("Nama Peserta Didik", namaSiswa.toUpperCase(), "Kelas", kelas);
+      baris("NISN", nisn, "Fase", getFase(kelas));
+      baris(
+        "Nama Sekolah",
+        latestSchoolData?.namaSekolah || "-",
+        "Semester",
+        selectedSemester
       );
-      doc.text("Semester", rightCol, y);
-      doc.text(": " + selectedSemester, colonRight, y);
-
-      y += 7;
-      doc.text("Alamat Sekolah", leftCol, y);
-      const alamatLengkap = `${
-        latestSchoolData?.alamatSekolah || "Desa Bungeng, Kecamatan Batang"
-      }`;
-      const alamatLines = doc.splitTextToSize(
-        ": " + alamatLengkap,
-        rightCol - colonLeft - 5
+      baris(
+        "Alamat Sekolah",
+        latestSchoolData?.alamatSekolah || "-",
+        "Tahun Pelajaran",
+        latestSchoolData?.tahunPelajaran || "-"
       );
-      doc.text(alamatLines, colonLeft, y);
-      doc.text("Tahun Pelajaran", rightCol, y);
-      doc.text(
-        ": " + (latestSchoolData?.tahunPelajaran || "2023/2024"),
-        colonRight,
-        y
-      );
+      y -= 5;
 
       // ✅ FILTER sheet berdasarkan semester
       const semesterSheets = availableSheets.filter(
@@ -13680,7 +13701,7 @@ const RekapNilai = () => {
           },
         },
         styles: {
-          fontSize: 9,
+          fontSize: ukuranFont,
           cellPadding: 3,
           overflow: "linebreak",
           cellWidth: "wrap",
@@ -13702,7 +13723,7 @@ const RekapNilai = () => {
         }
       }
 
-      const remainingSpace = 297 - additionalY;
+      const remainingSpace = PAGE_H - additionalY;
       const estimatedTableHeight = 30;
 
       if (remainingSpace < estimatedTableHeight + 60) {
@@ -13713,7 +13734,7 @@ const RekapNilai = () => {
       doc.setFont("helvetica", "bold");
       doc.text("Kokurikuler", leftCol, additionalY);
       doc.setFont("helvetica", "normal");
-      additionalY += 7;
+      additionalY += 3;
 
       autoTable(doc, {
         startY: additionalY,
@@ -13730,8 +13751,8 @@ const RekapNilai = () => {
           0: { cellWidth: 140, halign: "left" },
         },
         styles: {
-          fontSize: 9,
-          cellPadding: 5,
+          fontSize: ukuranFont,
+          cellPadding: 2,
         },
         margin: { left: leftCol },
       });
@@ -13772,7 +13793,7 @@ const RekapNilai = () => {
         ekstrakurikulerData = [["-", "-"]];
       }
 
-      const remainingSpace2 = 297 - additionalY;
+      const remainingSpace2 = PAGE_H - additionalY;
       const estimatedTableHeight2 = 20 + ekstrakurikulerData.length * 8;
 
       if (remainingSpace2 < estimatedTableHeight2 + 60) {
@@ -13783,7 +13804,7 @@ const RekapNilai = () => {
       doc.setFont("helvetica", "bold");
       doc.text("Ekstrakurikuler", leftCol, additionalY);
       doc.setFont("helvetica", "normal");
-      additionalY += 7;
+      additionalY += 3;
 
       autoTable(doc, {
         startY: additionalY,
@@ -13801,8 +13822,8 @@ const RekapNilai = () => {
           1: { cellWidth: 70, halign: "left" },
         },
         styles: {
-          fontSize: 9,
-          cellPadding: 5,
+          fontSize: ukuranFont,
+          cellPadding: 2,
         },
         margin: { left: leftCol },
       });
@@ -13823,7 +13844,7 @@ const RekapNilai = () => {
       console.log("Ranking Value:", ranking);
       console.log("Generated Catatan:", catatan);
 
-      const remainingSpaceBeforeCatatan = 297 - additionalY;
+      const remainingSpaceBeforeCatatan = PAGE_H - additionalY;
       const estimatedCatatanHeight = 25;
 
       if (remainingSpaceBeforeCatatan < estimatedCatatanHeight + 60) {
@@ -13834,7 +13855,7 @@ const RekapNilai = () => {
       doc.setFont("helvetica", "bold");
       doc.text("Catatan Guru", leftCol, additionalY);
       doc.setFont("helvetica", "normal");
-      additionalY += 7;
+      additionalY += 3;
 
       autoTable(doc, {
         startY: additionalY,
@@ -13851,8 +13872,8 @@ const RekapNilai = () => {
           0: { cellWidth: 140, halign: "left" },
         },
         styles: {
-          fontSize: 9,
-          cellPadding: 5,
+          fontSize: ukuranFont,
+          cellPadding: 2,
         },
         margin: { left: leftCol },
       });
@@ -13866,8 +13887,8 @@ const RekapNilai = () => {
         (k: RowData) => k.Data1 === namaSiswa
       );
 
-      const requiredSpace = 170;
-      const remainingSpaceBeforeKehadiran = 297 - additionalY;
+      const requiredSpace = 140 + Math.max(0, ukuranFont - 10) * 4;
+      const remainingSpaceBeforeKehadiran = PAGE_H - additionalY;
 
       if (remainingSpaceBeforeKehadiran < requiredSpace) {
         doc.addPage();
@@ -13878,7 +13899,7 @@ const RekapNilai = () => {
         doc.setFont("helvetica", "bold");
         doc.text("Ketidakhadiran", leftCol, additionalY);
         doc.setFont("helvetica", "normal");
-        additionalY += 7;
+        additionalY += 3;
 
         const kehadiranStartY = additionalY;
 
@@ -13902,7 +13923,7 @@ const RekapNilai = () => {
             1: { cellWidth: 25, halign: "center" },
           },
           styles: {
-            fontSize: 9,
+            fontSize: ukuranFont,
             cellPadding: 3,
           },
           margin: { left: leftCol },
@@ -13911,6 +13932,7 @@ const RekapNilai = () => {
         const kehadiranEndY = doc.lastAutoTable.finalY;
 
         // ✅ Tabel Keputusan hanya muncul di Semester 2
+        let batasKeputusan = 0;
         if (selectedSemester === "2") {
           const keputusanX = leftCol + 75;
 
@@ -13970,36 +13992,37 @@ const RekapNilai = () => {
             doc.setFillColor(200, 200, 200);
             doc.rect(tX, tStartY, tW, 7, "FD");
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(9);
+            doc.setFontSize(ukuranFont);
             doc.text("Keputusan", tX + tW / 2, tStartY + 5, {
               align: "center",
             });
 
             // Gambar body tabel
-            const bodyH = 30;
+            const bodyH = 6 * lh + 4;
             doc.rect(tX, tStartY + 7, tW, bodyH, "D");
+            batasKeputusan = tStartY + 7 + bodyH;
 
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(9);
+            doc.setFontSize(ukuranFont);
 
             const lineX = tX + 3;
-            let lineY = tStartY + 13;
+            let lineY = tStartY + 7 + lh;
 
             doc.text("Keputusan :", lineX, lineY);
-            lineY += 5;
+            lineY += lh;
             doc.text("Berdasarkan pencapaian kompetensi pada", lineX, lineY);
-            lineY += 5;
+            lineY += lh;
             doc.text("semester ke-1 dan ke-2, peserta didik", lineX, lineY);
-            lineY += 5;
+            lineY += lh;
 
             // "Naik ke kelas : V (Lima)"
             doc.text("Naik ke kelas", lineX, lineY);
             doc.text(
               `: ${kelasBerikutRomawi} (${kelasBerikutTerbilang})`,
-              lineX + 35,
+              lineX + 35 * skala,
               lineY
             );
-            lineY += 5;
+            lineY += lh;
 
             // "Tinggal di kelas" dengan strikethrough
             const strikeText = "Tinggal di kelas";
@@ -14007,11 +14030,11 @@ const RekapNilai = () => {
             const strikeWidth = doc.getTextWidth(strikeText);
             doc.setLineWidth(0.4);
             doc.line(lineX, lineY - 1, lineX + strikeWidth, lineY - 1);
-            doc.text(": -", lineX + 35, lineY);
+            doc.text(": -", lineX + 35 * skala, lineY);
           } else {
             // Kelas 6 atau tidak diketahui: pakai template lama
             doc.setFont("helvetica", "bold");
-            doc.text("Keputusan", keputusanX, additionalY - 7);
+            doc.text("Keputusan", keputusanX, additionalY - 3);
             doc.setFont("helvetica", "normal");
 
             autoTable(doc, {
@@ -14040,7 +14063,7 @@ const RekapNilai = () => {
                 0: { cellWidth: 105, halign: "left" },
               },
               styles: {
-                fontSize: 9,
+                fontSize: ukuranFont,
                 cellPadding: 4,
                 overflow: "linebreak",
               },
@@ -14049,11 +14072,12 @@ const RekapNilai = () => {
           }
         }
 
-        additionalY = Math.max(kehadiranEndY, doc.lastAutoTable.finalY) + 15;
+        additionalY =
+          Math.max(kehadiranEndY, doc.lastAutoTable.finalY, batasKeputusan) + 2;
       }
 
       const ttdY = additionalY;
-      doc.setFontSize(10);
+      doc.setFontSize(ukuranFont);
       doc.setFont("helvetica", "normal");
 
       const tanggalRapor = latestSchoolData?.tanggalRapor || "23 Desember 2023";
@@ -14066,7 +14090,7 @@ const RekapNilai = () => {
       doc.text("Orang Tua / Wali,", leftColTTD, ttdY + 15);
       doc.text(namaOrtu || "_______________", leftColTTD, ttdY + 40);
 
-      doc.setFontSize(10);
+      doc.setFontSize(ukuranFont);
       doc.text("Wali Kelas,", rightColTTD, ttdY + 15);
 
       if (latestSchoolData?.ttdGuru) {
@@ -14091,16 +14115,16 @@ const RekapNilai = () => {
       doc.line(rightColTTD, ttdY + 41, rightColTTD + guruTextWidth, ttdY + 41);
 
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
+      doc.setFontSize(ukuranFont);
       doc.text(
         `NIP. ${latestSchoolData?.nipGuru || "_______________"}`,
         rightColTTD,
         ttdY + 45
       );
 
-      const kepsekY = ttdY + 55;
+      const kepsekY = ttdY + 50;
 
-      doc.setFontSize(10);
+      doc.setFontSize(ukuranFont);
       doc.setFont("helvetica", "normal");
       doc.text("Mengetahui,", centerColTTD, kepsekY, { align: "center" });
       doc.text("Kepala Sekolah", centerColTTD, kepsekY + 5, {
@@ -14141,7 +14165,7 @@ const RekapNilai = () => {
       );
 
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
+      doc.setFontSize(ukuranFont);
       doc.text(
         `NIP. ${latestSchoolData?.nipKepsek || "_______________"}`,
         centerColTTD,
@@ -14268,6 +14292,44 @@ const RekapNilai = () => {
 
       {/* ✅ TAMBAH: Filter Semester DAN Kelas */}
       <div style={{ textAlign: "center", marginBottom: "15px" }}>
+        <label style={{ fontSize: "14px", color: "#666", marginRight: "10px" }}>
+          Ukuran Font:
+        </label>
+        <select
+          value={ukuranFont}
+          onChange={(e) => setUkuranFont(Number(e.target.value))}
+          style={{
+            padding: "10px 15px",
+            fontSize: "16px",
+            marginRight: "20px",
+          }}
+        >
+          {[8, 9, 10, 11, 12, 13, 14].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+        <label style={{ fontSize: "14px", color: "#666", marginRight: "10px" }}>
+          Ukuran Kertas:
+        </label>
+        <select
+          value={paperSize}
+          onChange={(e) => setPaperSize(e.target.value as "a4" | "f4")}
+          style={{
+            padding: "10px 15px",
+            fontSize: "16px",
+            borderRadius: "4px",
+            border: "1px solid #ddd",
+            minWidth: "130px",
+            cursor: "pointer",
+            backgroundColor: "white",
+            marginRight: "20px",
+          }}
+        >
+          <option value="a4">A4 (Letter)</option>
+          <option value="f4">F4 / Legal</option>
+        </select>
         <label style={{ fontSize: "14px", color: "#666", marginRight: "10px" }}>
           Semester:
         </label>
