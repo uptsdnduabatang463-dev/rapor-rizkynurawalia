@@ -58,7 +58,7 @@ interface KehadiranData {
 }
 
 const endpoint =
-  "https://script.google.com/macros/s/AKfycbw1XCg9sThNjFeefyzvSPLB35OUwsHv-5C41zg50XxIbhaDv7hT1Ejuytd19FsY96-c/exec";
+  "https://script.google.com/macros/s/AKfycbzng5XJ-Uc3KRwmG_e0DffX0JsEucF-KDfsGhkJhbNKDssYR06ZCNQbF1JtNDltWb-Y/exec";
 
 const throttle = (func: Function, delay: number) => {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
